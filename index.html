@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>SpendLite — Fast Daily Expense Tracker</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">SL</div>
+        <div>
+          <h1>SpendLite</h1>
+          <p class="subtitle">Fast Daily Expense &amp; Cashflow Tracker</p>
+        </div>
+      </div>
+      <div class="today-pill" id="todayLabel">Today</div>
+    </header>
+
+    <!-- Live Summary Card -->
+    <section class="summary-card" aria-label="Cashflow Summary">
+      <div class="summary-grid">
+        <div class="metric">
+          <span class="metric-label">Spent (<span id="rangeLabelSpent">Today</span>)</span>
+          <strong class="metric-value expense" id="metricExpense">NPR 0</strong>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Income (<span id="rangeLabelIncome">Today</span>)</span>
+          <strong class="metric-value income" id="metricIncome">NPR 0</strong>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Net Balance</span>
+          <strong class="metric-value" id="metricNet">NPR 0</strong>
+        </div>
+      </div>
+
+      <div class="budget-stack">
+        <div class="budget-box">
+          <div class="budget-header">
+            <span>Today's Spend Limit</span>
+            <span id="budgetText">NPR 0 / NPR 1,000</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="budgetBar" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="budget-box">
+          <div class="budget-header">
+            <span>This Month's Budget</span>
+            <span id="monthlyBudgetText">NPR 0 / NPR 25,000</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="monthlyBudgetBar" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Primary Tab Navigation -->
+    <nav class="tab-nav" role="tablist" aria-label="Views">
+      <button class="tab-btn active" data-tab="add" role="tab" aria-selected="true">+ Log</button>
+      <button class="tab-btn" data-tab="history" role="tab" aria-selected="false">History</button>
+      <button class="tab-btn" data-tab="breakdown" role="tab" aria-selected="false">Insights</button>
+      <button class="tab-btn" data-tab="settings" role="tab" aria-selected="false">Settings</button>
+    </nav>
+
+    <main>
+      <!-- TAB 1: Quick Add / Edit -->
+      <section class="panel active" id="panel-add" role="tabpanel">
+        <form id="entryForm" class="card" autocomplete="off">
+          <div class="edit-banner" id="editBanner" hidden>
+            <span>Editing transaction</span>
+            <button type="button" class="link-btn" id="cancelEditBtn">Cancel</button>
+          </div>
+
+          <div class="type-toggle" role="radiogroup" aria-label="Entry type">
+            <button type="button" class="type-btn active expense" data-type="expense">Expense</button>
+            <button type="button" class="type-btn income" data-type="income">Income</button>
+          </div>
+
+          <div class="amount-row">
+            <label for="amountInput" class="sr-only">Amount</label>
+            <span class="currency-prefix" id="currencyPrefix">NPR</span>
+            <input
+              id="amountInput"
+              type="number"
+              inputmode="decimal"
+              min="0.01"
+              step="any"
+              placeholder="0"
+              required
+            />
+          </div>
+
+          <div class="quick-amounts" id="quickAmounts" aria-label="Quick amount buttons"></div>
+
+          <div class="field-group">
+            <span class="field-label">Category</span>
+            <div class="chips" id="categoryChips"></div>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">Payment Method</span>
+            <div class="chips" id="methodChips"></div>
+          </div>
+
+          <div class="two-col">
+            <div class="field-group">
+              <label class="field-label" for="dateInput">Date</label>
+              <input id="dateInput" type="date" required />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="noteInput">Note (optional)</label>
+              <input id="noteInput" type="text" maxlength="140" placeholder="e.g. Coffee, commute, groceries" />
+            </div>
+          </div>
+
+          <button type="submit" class="primary-btn expense-mode" id="submitBtn">Save Expense</button>
+        </form>
+
+        <!-- Today's Entries -->
+        <div class="card">
+          <div class="section-head">
+            <h2>Today's Transactions</h2>
+            <button type="button" class="link-btn" id="jumpHistoryBtn">View All &rarr;</button>
+          </div>
+          <ul class="entry-list" id="todayList"></ul>
+        </div>
+      </section>
+
+      <!-- TAB 2: History & Filters -->
+      <section class="panel" id="panel-history" role="tabpanel">
+        <div class="card">
+          <div class="filter-row">
+            <div class="range-pills" id="rangePills">
+              <button type="button" class="range-pill active" data-range="today">Today</button>
+              <button type="button" class="range-pill" data-range="7d">7 Days</button>
+              <button type="button" class="range-pill" data-range="month">Month</button>
+              <button type="button" class="range-pill" data-range="all">All</button>
+            </div>
+            <input id="searchInput" type="search" placeholder="Search notes, category, payment method..." />
+          </div>
+          <ul class="entry-list" id="historyList"></ul>
+        </div>
+      </section>
+
+      <!-- TAB 3: Insights & 7-Day Chart -->
+      <section class="panel" id="panel-breakdown" role="tabpanel">
+        <div class="card">
+          <div class="section-head">
+            <h2>Last 7 Days Spending</h2>
+            <span class="badge-muted" id="weekTotalBadge">NPR 0</span>
+          </div>
+          <div class="chart-bars" id="weeklyChart" aria-label="Last 7 days spending chart"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h2>Spending by Category</h2>
+            <span class="badge-muted" id="breakdownRangeBadge">Today</span>
+          </div>
+          <div class="range-pills small-gap" id="breakdownRangePills">
+            <button type="button" class="range-pill active" data-range="today">Today</button>
+            <button type="button" class="range-pill" data-range="7d">7 Days</button>
+            <button type="button" class="range-pill" data-range="month">Month</button>
+            <button type="button" class="range-pill" data-range="all">All</button>
+          </div>
+          <div id="breakdownBars" class="breakdown-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <h2>Spending by Payment Method</h2>
+          </div>
+          <div id="methodBars" class="breakdown-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: Settings & Data Ownership -->
+      <section class="panel" id="panel-settings" role="tabpanel">
+        <div class="card">
+          <h2>Currency &amp; Budgets</h2>
+          <p class="hint">Customize your currency and spending targets. All data is stored privately on your device and works offline.</p>
+          <form id="settingsForm" class="settings-form">
+            <div class="field-group">
+              <label class="field-label" for="currencySelect">Currency</label>
+              <select id="currencySelect">
+                <option value="NPR">NPR — Nepalese Rupee</option>
+                <option value="USD">USD ($) — US Dollar</option>
+                <option value="INR">INR (₹) — Indian Rupee</option>
+                <option value="EUR">EUR (€) — Euro</option>
+                <option value="GBP">GBP (£) — British Pound</option>
+              </select>
+            </div>
+            <div class="two-col-even">
+              <div class="field-group">
+                <label class="field-label" for="limitInput">Daily Spend Limit</label>
+                <input id="limitInput" type="number" min="1" step="any" required />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="monthlyInput">Monthly Budget</label>
+                <input id="monthlyInput" type="number" min="1" step="any" required />
+              </div>
+            </div>
+            <button type="submit" class="primary-btn">Save Preferences</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Export &amp; Backup</h2>
+          <p class="hint">Export CSV for Excel or Google Sheets, or download a full JSON backup to transfer devices.</p>
+          <div class="action-stack">
+            <button type="button" class="secondary-btn" id="exportCsvBtn">Download CSV Spreadsheet</button>
+            <button type="button" class="secondary-btn" id="exportJsonBtn">Download JSON Backup</button>
+            <label class="secondary-btn file-btn">
+              Restore From JSON Backup
+              <input type="file" id="importJsonInput" accept="application/json" hidden />
+            </label>
+            <button type="button" class="danger-btn" id="clearAllBtn">Reset All Local Data</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Undo / Feedback Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span id="toastMsg"></span>
+    <button type="button" class="toast-action" id="toastAction" hidden>Undo</button>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
